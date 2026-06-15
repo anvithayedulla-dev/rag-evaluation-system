@@ -180,24 +180,6 @@ pytest tests/ -v
 
 ---
 
-## Key Design Decisions (Interview Talking Points)
-
-### Why CLIP for all content types?
-CLIP's contrastive training aligns text and image embeddings in the same 512-d vector space. This means a single FAISS index handles text blocks, markdown tables, embedded images, and page screenshots. A question about a revenue chart can retrieve both the image and the surrounding text paragraph in one search pass.
-
-### Why 3 chunking strategies?
-Chunking is the single highest-leverage hyperparameter in RAG. Fixed chunking (no overlap) is fast but splits sentences at arbitrary boundaries. Overlap chunking reduces boundary failures at the cost of ~20% index redundancy. Semantic chunking preserves paragraph integrity — best for structured documents like SEC filings where section boundaries carry meaning.
-
-### Why RRF for score fusion?
-Reciprocal Rank Fusion (`score = Σ 1/(k + rank)`) is rank-based, so it doesn't require calibrating FAISS L2 distances against BM25 Okapi scores (different units, different scales). RRF empirically outperforms weighted linear combination for retrieval fusion.
-
-### Why Gemini Flash as RAGAS judge?
-Cross-model judging reduces self-serving bias (a model shouldn't judge its own answers). Gemini Flash is free at 15 req/min — enough for 50 questions with rate limiting. Faithfulness evaluation requires the judge to verify each claim in the answer against the context, which Flash handles well at low cost.
-
-### Why FAISS Flat over HNSW?
-Exact nearest neighbour gives reproducible evaluation scores. HNSW approximation would conflate index quality differences with approximate search variance, making the chunking ablation study unreliable. Swap to `IndexHNSWFlat` for production with >500k documents.
-
----
 
 ## Project Structure
 ```
